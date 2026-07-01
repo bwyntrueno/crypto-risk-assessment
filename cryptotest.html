@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Risk & Allocation Planner</title>
+    <style>
+        /* Minimalist Dark Mode Theme Variables */
+        :root {
+            --bg-color: #121214;
+            --card-bg: #1a1a1e;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --border: #2a2a30;
+            --lavender: #b19ffb;
+            --lavender-hover: #9a85f9;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        .kiosk-container {
+            width: 100%;
+            max-width: 480px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            margin-bottom: 0.25rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 1.25rem;
+        }
+
+        label {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        input, select {
+            background: var(--bg-color);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 0.75rem;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            outline: none;
+            width: 100%;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--lavender);
+        }
+
+        /* Lavender Buttons */
+        button {
+            background-color: var(--lavender);
+            color: #121214;
+            border: none;
+            width: 100%;
+            padding: 0.85rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-top: 0.5rem;
+        }
+
+        button:hover {
+            background-color: var(--lavender-hover);
+        }
+
+        #resultCard {
+            color: #121214;
+            transition: all 0.3s ease;
+        }
+
+        #resultCard.hidden {
+            display: none;
+        }
+
+        #resultCard h2 {
+            font-size: 1.4rem;
+            margin-bottom: 0.5rem;
+        }
+        @media (max-width: 480px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="kiosk-container">
+        <header>
+            <h1>Crypto</h1>
+            <p>Risk Assessment & Capital Allocation Kiosk</p>
+        </header>
+
+        <section class="card">
+            <form id="cryptoForm" novalidate>
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" placeholder="Marwan Bawayan">
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="age">Age</label>
+                        <input type="number" id="age" min="18" max="100" placeholder="21">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="experience">Crypto Experience</label>
+                        <select id="experience">
+                            <option value="">Select</option>
+                            <option value="Beginner">Beginner (&lt; 1 year)</option>
+                            <option value="Intermediate">Intermediate (1-3 years)</option>
+                            <option value="Expert">Expert (3+ years)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="monthlyIncome">Monthly Income (USD)</label>
+                        <input type="number" id="monthlyIncome" min="1" placeholder="3000">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="cryptoBudget">Crypto Budget (USD)</label>
+                        <input type="number" id="cryptoBudget" min="1" placeholder="300">
+                    </div>
+                </div>
+
+                <button type="submit" id="submitBtn">Analyze My Allocation</button>
+            </form>
+        </section>
+
+        <section id="resultCard" class="card hidden"></section>
+    </main>
+
+    <script>
+        const DEPLOYED_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyoKeGGQpf-y7QyrlriBiq3RnzMv_7DKtZ40Sgl1yh6p-7hMui7vAOA6TATgX1_LuHtig/exec";
+
+        document.getElementById('cryptoForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('name').value.trim();
+            const age = parseInt(document.getElementById('age').value);
+            const experience = document.getElementById('experience').value;
+            const monthlyIncome = parseFloat(document.getElementById('monthlyIncome').value);
+            const cryptoBudget = parseFloat(document.getElementById('cryptoBudget').value);
+
+            const fieldIds = ['name', 'age', 'experience', 'monthlyIncome', 'cryptoBudget'];
+            let formulationError = false;
+
+            fieldIds.forEach(function(id) {
+                const fieldEl = document.getElementById(id);
+                if (!fieldEl.value || fieldEl.value.trim === "") {
+                    formulationError = true;
+                }
+            });
+
+            if (formulationError) {
+                alert("Please fill out all fields before assessing.");
+                return;
+            } else if (age < 18 || monthlyIncome <= 0 || cryptoBudget <= 0) {
+                alert("Please provide valid inputs (Must be 18 or older with positive financial values).");
+                return;
+            }
+
+            const allocationRatio = +((cryptoBudget / monthlyIncome) * 100).toFixed(1);
+
+            let category = "";
+            let message = "";
+            let color = "";
+
+            switch (true) {
+                case (allocationRatio < 5.0):
+                    category = "Conservative Saver";
+                    color = "#5DADE2"; 
+                    message = "Safe strategy. You are exposing a small fraction of capital to high volatility. Ideal for long-term holding.";
+                    break;
+                case (allocationRatio <= 15.0):
+                    category = "Balanced Investor";
+                    color = "#58D68D"; 
+                    message = "Healthy exposure. Your allocation follows common risk parameters. Ensure diversification across top assets.";
+                    break;
+                case (allocationRatio <= 30.0):
+                    category = "Aggressive Speculator";
+                    color = "#F5B041"; 
+                    message = "High exposure! You are allocating a significant portion of income into high-risk tools. Move with caution.";
+                    break;
+                default:
+                    category = "Over-Exposed Risk";
+                    color = "#EC7063"; 
+                    message = "Critical Risk Warning! Spending over 30% of monthly income on crypto can compromise your financial stability.";
+                    break;
+            }
+
+            showResult(name, allocationRatio, category, message, color);
+
+            const entryPayload = {
+                name: name,
+                age: age,
+                experience: experience,
+                income: monthlyIncome,
+                budget: cryptoBudget,
+                ratio: allocationRatio,
+                category: category
+            };
+
+            recordSubmission(entryPayload);
+        });
+
+        function showResult(name, ratio, category, message, color) {
+            const resultCard = document.getElementById('resultCard');
+            resultCard.classList.remove('hidden');
+            resultCard.style.backgroundColor = color;
+            
+            resultCard.innerHTML = `
+                <h2>Planner for ${name}</h2>
+                <p>Your Income Allocation Ratio is <strong>${ratio}%</strong>, placing you in the <strong>${category}</strong> profile group.</p>
+                <p style="margin-top: 0.5rem; font-style: italic; font-size: 0.9rem;">Guidance: ${message}</p>
+            `;
+        }
+
+        function recordSubmission(record) {
+            fetch(DEPLOYED_WEB_APP_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(record)
+            })
+            .then(() => console.log('Asset profile logged successfully.'))
+            .catch(err => console.error('Connection transmission failed:', err));
+        }
+    </script>
+</body>
+</html>
